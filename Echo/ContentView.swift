@@ -6,56 +6,62 @@
 //
 
 import SwiftUI
-import SwiftData
 
 struct ContentView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Query private var items: [Item]
+    @State private var recordPath: [AppRoute] = []
 
     var body: some View {
-        NavigationSplitView {
-            List {
-                ForEach(items) { item in
-                    NavigationLink {
-                        Text("Item at \(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))")
-                    } label: {
-                        Text(item.timestamp, format: Date.FormatStyle(date: .numeric, time: .standard))
-                    }
+        TabView {
+            NavigationStack(path: $recordPath) {
+                HomeView { script in
+                    recordPath.append(.script(script))
                 }
-                .onDelete(perform: deleteItems)
-            }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    EditButton()
-                }
-                ToolbarItem {
-                    Button(action: addItem) {
-                        Label("Add Item", systemImage: "plus")
+                .navigationDestination(for: AppRoute.self) { route in
+                    switch route {
+                    case .script(let script):
+                        ScriptView(script: script)
                     }
                 }
             }
-        } detail: {
-            Text("Select an item")
-        }
-    }
+            .tabItem {
+                Label("记录", systemImage: "mic")
+            }
 
-    private func addItem() {
-        withAnimation {
-            let newItem = Item(timestamp: Date())
-            modelContext.insert(newItem)
-        }
-    }
+            NavigationStack {
+                JournalBookView()
+            }
+            .tabItem {
+                Label("日记", systemImage: "book")
+            }
 
-    private func deleteItems(offsets: IndexSet) {
-        withAnimation {
-            for index in offsets {
-                modelContext.delete(items[index])
+            NavigationStack {
+                StudyView()
+            }
+            .tabItem {
+                Label("学习", systemImage: "brain.head.profile")
+            }
+
+            NavigationStack {
+                PlaceholderTabView(
+                    title: "我的",
+                    systemImage: "person",
+                    message: "学习统计和设置会放在这里。"
+                )
+            }
+            .tabItem {
+                Label("我的", systemImage: "person")
             }
         }
+        .tint(.echoPurple)
     }
 }
 
-#Preview {
-    ContentView()
-        .modelContainer(for: Item.self, inMemory: true)
+enum AppRoute: Hashable {
+    case script(VlogScriptDraft)
+}
+
+struct ContentView_Previews: PreviewProvider {
+    static var previews: some View {
+        ContentView()
+    }
 }

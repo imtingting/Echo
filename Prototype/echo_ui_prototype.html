@@ -1,0 +1,1104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Echo UI Prototype</title>
+  <style>
+    :root {
+      --purple: #6b4ee6;
+      --purple-soft: #eee9ff;
+      --green: #2fbf71;
+      --green-soft: #eaf8f0;
+      --orange: #f59e2e;
+      --orange-soft: #fff3e3;
+      --bg: #fbfaf6;
+      --text: #11131a;
+      --muted: #7b8190;
+      --line: #ececf0;
+      --card: #ffffff;
+      --shadow: 0 14px 34px rgba(24, 28, 40, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(107, 78, 230, .12), transparent 30%),
+        radial-gradient(circle at 80% 0%, rgba(47, 191, 113, .10), transparent 28%),
+        #f2f2f5;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+    }
+
+    .stage {
+      width: min(100vw, 1180px);
+      min-height: 100vh;
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .notes {
+      align-self: stretch;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      color: #2b2e38;
+    }
+
+    .notes h1 {
+      margin: 0;
+      font-size: 44px;
+      letter-spacing: 0;
+      line-height: 1.04;
+    }
+
+    .notes p {
+      margin: 0;
+      max-width: 520px;
+      color: #606675;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 520px;
+    }
+
+    .flow-card {
+      padding: 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .72);
+      border: 1px solid rgba(255, 255, 255, .85);
+      box-shadow: 0 10px 24px rgba(24, 28, 40, .06);
+    }
+
+    .flow-card strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .flow-card span {
+      display: block;
+      color: #727888;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .phone {
+      width: 393px;
+      height: 852px;
+      border-radius: 42px;
+      padding: 12px;
+      background: #111;
+      box-shadow: 0 30px 80px rgba(0,0,0,.24);
+      position: relative;
+    }
+
+    .screen {
+      height: 100%;
+      overflow: hidden;
+      border-radius: 32px;
+      background: var(--bg);
+      position: relative;
+    }
+
+    .status {
+      height: 46px;
+      padding: 12px 24px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      font-weight: 700;
+      color: #0d1018;
+      background: rgba(251,250,246,.92);
+      position: relative;
+      z-index: 4;
+    }
+
+    .status .right { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+
+    .app {
+      height: calc(100% - 46px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(20px);
+      transition: opacity .18s ease, transform .18s ease;
+      background: var(--bg);
+    }
+
+    .page.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .scroll {
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 18px 20px 118px;
+      scrollbar-width: none;
+    }
+
+    .scroll::-webkit-scrollbar { display: none; }
+
+    .nav-title {
+      min-height: 44px;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .back {
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 8px 18px rgba(24, 28, 40, .06);
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .nav-title h2 {
+      margin: 0;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    h1.page-title {
+      margin: 0 0 6px;
+      font-size: 36px;
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .icon-btn {
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 10px 24px rgba(24, 28, 40, .06);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(17, 19, 26, .06);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(24, 28, 40, .04);
+    }
+
+    .record-card {
+      margin-top: 28px;
+      padding: 24px 18px;
+      min-height: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .wave {
+      width: 270px;
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .bar {
+      width: 4px;
+      border-radius: 999px;
+      background: linear-gradient(#8a6cff, #5b3de0);
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    .bar:nth-child(2n) { animation-delay: -.18s; }
+    .bar:nth-child(3n) { animation-delay: -.36s; }
+
+    @keyframes pulse {
+      0%, 100% { transform: scaleY(.45); opacity: .65; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    .record-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 74px 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pill {
+      min-height: 38px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #697080;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+    }
+
+    .mic {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 5px solid rgba(107, 78, 230, .16);
+      background: var(--purple);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      box-shadow: 0 14px 28px rgba(107, 78, 230, .28);
+      cursor: pointer;
+    }
+
+    .text-area {
+      margin-top: 14px;
+      padding: 16px;
+      min-height: 116px;
+      color: #4a4f5b;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .primary {
+      width: 100%;
+      height: 52px;
+      border: 0;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--purple);
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(107, 78, 230, .18);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 4px;
+      border-radius: 8px;
+      background: #ececef;
+      margin-bottom: 16px;
+    }
+
+    .segmented button {
+      height: 36px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      color: #5f6470;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 4px 12px rgba(24,28,40,.08);
+    }
+
+    .script-card {
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+
+    .script-text {
+      color: #1b1f2a;
+      font-size: 17px;
+      line-height: 1.62;
+      overflow-wrap: anywhere;
+    }
+
+    .hl-ai {
+      background: rgba(47,191,113,.14);
+      box-shadow: inset 0 -2px rgba(47,191,113,.68);
+      cursor: pointer;
+    }
+
+    .hl-saved {
+      background: rgba(245,158,46,.18);
+      box-shadow: inset 0 -3px var(--orange);
+      cursor: pointer;
+    }
+
+    .hl-selected {
+      background: rgba(107,78,230,.22);
+      box-shadow: inset 0 -3px var(--purple);
+    }
+
+    .hint {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .section {
+      margin-top: 22px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .section-head h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .count {
+      padding: 6px 10px;
+      border-radius: 999px;
+      color: var(--purple);
+      background: var(--purple-soft);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .expr-card {
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+
+    .expr-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .expr-top strong {
+      font-size: 17px;
+      flex: 1;
+    }
+
+    .tag {
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tag.ai { color: var(--green); background: var(--green-soft); }
+    .tag.self { color: var(--orange); background: var(--orange-soft); }
+
+    .star {
+      border: 0;
+      background: transparent;
+      color: var(--purple);
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    .expr-card p {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .calendar-strip {
+      padding: 16px;
+      margin: 18px 0 24px;
+    }
+
+    .month {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .day {
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+      color: #5e6470;
+      font-size: 12px;
+    }
+
+    .num {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--text);
+    }
+
+    .num.active {
+      background: var(--green);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .timeline-date {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .timeline-date h3 {
+      margin: 0;
+      font-size: 22px;
+    }
+
+    .timeline-row {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 10px;
+      min-height: 116px;
+      margin-bottom: 10px;
+    }
+
+    .rail {
+      display: grid;
+      justify-items: center;
+      grid-template-rows: 24px 1fr;
+    }
+
+    .rail-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(107,78,230,.16);
+      display: grid;
+      place-items: center;
+    }
+
+    .rail-dot::after {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--purple);
+    }
+
+    .rail-line {
+      width: 1px;
+      background: rgba(17,19,26,.08);
+    }
+
+    .journal-card {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1fr 68px;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .journal-card .time {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+
+    .journal-card h4 {
+      margin: 0 0 6px;
+      font-size: 17px;
+    }
+
+    .journal-card p {
+      margin: 0 0 8px;
+      color: var(--muted);
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .learn-link {
+      color: var(--green);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--purple-soft);
+      color: var(--purple);
+      font-size: 28px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .metric {
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .metric-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--purple-soft);
+      color: var(--purple);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: 18px;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .study-switch {
+      margin-top: 16px;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .review-card {
+      padding: 28px 18px;
+      margin-top: 18px;
+      text-align: center;
+      min-height: 300px;
+      display: grid;
+      align-content: center;
+      gap: 16px;
+    }
+
+    .review-word {
+      font-size: 34px;
+      font-weight: 900;
+    }
+
+    .profile {
+      padding: 20px;
+      margin-top: 18px;
+    }
+
+    .avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), #b69cff);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 28px;
+      margin-bottom: 12px;
+    }
+
+    .tabbar {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      height: 76px;
+      border-radius: 38px;
+      background: rgba(255,255,255,.92);
+      box-shadow: 0 12px 34px rgba(24, 28, 40, .14);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px;
+      z-index: 12;
+      backdrop-filter: blur(18px);
+    }
+
+    .tab {
+      border: 0;
+      border-radius: 30px;
+      background: transparent;
+      color: #191b22;
+      display: grid;
+      place-items: center;
+      gap: 2px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .tab .ico { font-size: 24px; }
+
+    .tab.active {
+      background: rgba(107,78,230,.12);
+      color: var(--purple);
+      font-weight: 800;
+    }
+
+    .sheet-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,.2);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .18s ease;
+    }
+
+    .sheet-backdrop.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lookup-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 31;
+      padding: 12px 22px 28px;
+      min-height: 380px;
+      border-radius: 24px 24px 0 0;
+      background: #fff;
+      transform: translateY(105%);
+      transition: transform .22s ease;
+      box-shadow: 0 -18px 40px rgba(0,0,0,.16);
+    }
+
+    .lookup-sheet.show { transform: translateY(0); }
+
+    .grabber {
+      width: 40px;
+      height: 5px;
+      border-radius: 999px;
+      background: #d7d9df;
+      margin: 0 auto 18px;
+    }
+
+    .lookup-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .lookup-head h3 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.05;
+      flex: 1;
+    }
+
+    .speaker {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--purple);
+      font-size: 19px;
+    }
+
+    .phonetic {
+      color: var(--muted);
+      margin: -8px 0 18px;
+    }
+
+    .lookup-block h4 {
+      margin: 0 0 8px;
+      font-size: 17px;
+    }
+
+    .lookup-block p {
+      margin: 0 0 14px;
+      color: #4f5664;
+      line-height: 1.5;
+      font-size: 15px;
+    }
+
+    .home-indicator {
+      position: absolute;
+      bottom: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 134px;
+      height: 5px;
+      border-radius: 999px;
+      background: #111;
+      z-index: 40;
+    }
+
+    @media (max-width: 900px) {
+      .stage {
+        grid-template-columns: 1fr;
+        padding: 16px;
+      }
+      .notes { display: none; }
+      .phone { margin: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="notes">
+      <div>
+        <h1>Echo<br />高保真交互原型</h1>
+        <p>基于当前 iOS App 的视觉：浅暖背景、白色卡片、紫色主行动、绿色 AI 推荐、橙色自选收藏。右侧手机模型可点击体验记录、日记、学习、我的和查词流程。</p>
+      </div>
+      <div class="flow-grid">
+        <div class="flow-card"><strong>记录</strong><span>语音/文字输入，生成 AI 智能转写。</span></div>
+        <div class="flow-card"><strong>日记</strong><span>Timeline 成长档案，进入日记详情。</span></div>
+        <div class="flow-card"><strong>学习</strong><span>词汇本和 Anki 复习合并在学习中心。</span></div>
+        <div class="flow-card"><strong>查词</strong><span>点击高亮词模拟长按选中，弹出词典卡片。</span></div>
+      </div>
+    </section>
+
+    <section class="phone" aria-label="Echo prototype phone">
+      <div class="screen">
+        <div class="status">
+          <div>13:55</div>
+          <div class="right"><span>▮▮▮</span><span>⌁</span><span>53%</span></div>
+        </div>
+
+        <div class="app">
+          <section id="record" class="page active">
+            <div class="scroll">
+              <h1 class="page-title">记录今天</h1>
+              <p class="subtitle">用英语练中文说说你今天都做了什么吧</p>
+
+              <div class="record-card card">
+                <div></div>
+                <div class="wave" aria-hidden="true">
+                  <span class="bar" style="height:42px"></span><span class="bar" style="height:74px"></span><span class="bar" style="height:54px"></span><span class="bar" style="height:88px"></span><span class="bar" style="height:62px"></span><span class="bar" style="height:44px"></span><span class="bar" style="height:92px"></span><span class="bar" style="height:58px"></span><span class="bar" style="height:70px"></span><span class="bar" style="height:46px"></span><span class="bar" style="height:82px"></span><span class="bar" style="height:50px"></span>
+                </div>
+                <div>
+                  <h2 style="margin:0 0 6px">00:45</h2>
+                  <p class="subtitle" style="font-size:13px">点击结束</p>
+                </div>
+                <div class="record-actions">
+                  <div class="pill">普通话</div>
+                  <button class="mic" onclick="showScript()">⌕</button>
+                  <div class="pill">English</div>
+                </div>
+              </div>
+
+              <div class="text-area card">今天晚上突然下了雷阵雨，朋友说甚至下了冰雹。下班的时候我已经很累，但还是把一天发生的事讲了一遍。</div>
+              <button class="primary" onclick="showScript()">生成 AI 智能转写</button>
+            </div>
+          </section>
+
+          <section id="script" class="page">
+            <div class="scroll">
+              <div class="nav-title">
+                <button class="back" onclick="goTab('record')">‹</button>
+                <h2>AI智能转写</h2>
+                <span></span>
+              </div>
+
+              <div class="segmented" data-segment="script-version">
+                <button>Casual</button><button class="active">Native</button><button>Advanced</button>
+              </div>
+
+              <div class="script-card card">
+                <div class="script-text">
+                  Tonight there was a <span class="hl-ai" onclick="openLookup('crazy thunderstorm', 'AI')">crazy thunderstorm</span>. My <span class="hl-selected" onclick="openLookup('friend', 'local')">friend</span> said there was even hail. By the time I got off work, I felt completely <span class="hl-saved" onclick="openLookup('drained', 'local')">drained</span>, but I still talked through my day and turned it into something I could say naturally.
+                </div>
+                <div class="hint">长按选中脚本里的单词或短语，可以快速查词并加入学习中心。</div>
+              </div>
+
+              <button class="primary" onclick="saveJournal()">保存到日记本</button>
+
+              <div class="section">
+                <div class="section-head"><h3>我收藏的表达</h3><span class="count">1 个</span></div>
+                <div class="expr-card card">
+                  <div class="expr-top"><strong>drained</strong><span class="tag self">自选</span><button class="star">★</button></div>
+                  <p>v. 使精力耗尽；使疲惫</p>
+                  <p>By the time I got off work, I felt completely drained.</p>
+                  <span class="learn-link">已进入学习中心</span>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-head"><h3>AI 推荐表达</h3><span class="count">3 个</span></div>
+                <div class="expr-card card">
+                  <div class="expr-top"><strong>crazy thunderstorm</strong><span class="tag ai">AI 推荐</span><button class="star">☆</button></div>
+                  <p>猛烈的雷阵雨</p><p>There was a crazy thunderstorm tonight.</p>
+                </div>
+                <div class="expr-card card">
+                  <div class="expr-top"><strong>talked through</strong><span class="tag ai">AI 推荐</span><button class="star">☆</button></div>
+                  <p>梳理；详细说一遍</p><p>I talked through my day.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="journal" class="page">
+            <div class="scroll">
+              <div class="toolbar-row">
+                <div>
+                  <h1 class="page-title">日记</h1>
+                  <p class="subtitle">回顾你的每一天，见证成长的回响</p>
+                </div>
+                <div style="display:flex; gap:10px"><button class="icon-btn">◴</button><button class="icon-btn">⌕</button></div>
+              </div>
+
+              <div class="calendar-strip card">
+                <div class="month">2026年7月⌄</div>
+                <div class="week">
+                  <div class="day">一<div class="num">29</div></div>
+                  <div class="day">二<div class="num">30</div></div>
+                  <div class="day">三<div class="num">1</div><span class="dot"></span></div>
+                  <div class="day">四<div class="num">2</div><span class="dot"></span></div>
+                  <div class="day">五<div class="num">3</div><span class="dot"></span></div>
+                  <div class="day">六<div class="num active">4</div><span class="dot"></span></div>
+                  <div class="day">日<div class="num">5</div></div>
+                </div>
+              </div>
+
+              <div class="timeline-date"><h3>7月4日 <span style="color:#8a909c;font-size:15px">周六</span></h3><span class="count">3 条记录</span></div>
+              <div class="timeline-row">
+                <div class="rail"><div class="rail-dot"></div><div class="rail-line"></div></div>
+                <div class="journal-card card" onclick="showDetail()">
+                  <div><div class="time">21:40</div><h4>突然的雷阵雨</h4><p>今天晚上突然下了雷阵雨，朋友说甚至下了冰雹...</p><span class="learn-link">推荐 6 个表达 ›</span></div>
+                  <div class="thumb">☔</div>
+                </div>
+              </div>
+              <div class="timeline-row">
+                <div class="rail"><div class="rail-dot" style="background:#eaf8f0"></div><div class="rail-line"></div></div>
+                <div class="journal-card card">
+                  <div><div class="time">12:30</div><h4>一整天的会议</h4><p>从早上 9 点到晚上 6 点，连续开了 5 个会...</p><span class="learn-link">推荐 4 个表达 ›</span></div>
+                  <div class="thumb" style="background:#eaf8f0;color:#2fbf71">▣</div>
+                </div>
+              </div>
+
+              <div class="timeline-date" style="margin-top:24px"><h3>7月3日 <span style="color:#8a909c;font-size:15px">周五</span></h3><span class="count">2 条记录</span></div>
+              <div class="timeline-row">
+                <div class="rail"><div class="rail-dot" style="background:#fff3e3"></div><div class="rail-line"></div></div>
+                <div class="journal-card card">
+                  <div><div class="time">18:50</div><h4>和朋友聚餐</h4><p>很久没和大学同学见面了，聊了很多往事...</p><span class="learn-link">推荐 5 个表达 ›</span></div>
+                  <div class="thumb" style="background:#fff3e3;color:#f59e2e">◌</div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="detail" class="page">
+            <div class="scroll">
+              <div class="nav-title">
+                <button class="back" onclick="goTab('journal')">‹</button>
+                <h2>日记详情</h2>
+                <span></span>
+              </div>
+
+              <h1 class="page-title" style="font-size:30px">Saturday, July 4, 2026</h1>
+              <p class="subtitle">单次记录档案</p>
+              <div class="metrics">
+                <div class="metric card"><div class="metric-icon">✦</div><div><strong>3</strong><span>AI 推荐</span></div></div>
+                <div class="metric card"><div class="metric-icon">★</div><div><strong>1</strong><span>已收藏</span></div></div>
+              </div>
+
+              <div class="section card" style="padding:16px">
+                <div class="section-head"><h3>记录信息</h3></div>
+                <p class="subtitle">生成时间 <b style="float:right;color:#111">Jul 4, 2026 21:40</b></p>
+                <p class="subtitle">保存时间 <b style="float:right;color:#111">Jul 4, 2026 21:45</b></p>
+              </div>
+
+              <div class="section card" style="padding:16px">
+                <div class="section-head"><h3>中文原文</h3></div>
+                <p style="line-height:1.6;margin:0">今天晚上突然下了雷阵雨，朋友说甚至下了冰雹。下班的时候我已经很累，但还是把一天发生的事讲了一遍。</p>
+              </div>
+
+              <div class="section card" style="padding:16px">
+                <div class="section-head"><h3>英文脚本</h3></div>
+                <div class="segmented"><button>Casual</button><button class="active">Native</button><button>Advanced</button></div>
+                <div class="script-text">Tonight there was a <span class="hl-ai" onclick="openLookup('crazy thunderstorm', 'AI')">crazy thunderstorm</span>. My <span class="hl-selected" onclick="openLookup('friend', 'local')">friend</span> said there was even hail. By the time I got off work, I felt completely <span class="hl-saved" onclick="openLookup('drained', 'local')">drained</span>.</div>
+                <div class="hint">长按选中脚本里的单词或短语，可以快速查词并加入学习中心。</div>
+              </div>
+
+              <div class="section">
+                <div class="section-head"><h3>我收藏的表达</h3><span class="count">1 个</span></div>
+                <div class="expr-card card">
+                  <div class="expr-top"><strong>drained</strong><span class="tag self">自选</span><button class="star">★</button></div>
+                  <p>v. 使精力耗尽；使疲惫</p><p>By the time I got off work, I felt completely drained.</p>
+                </div>
+              </div>
+
+              <div class="section">
+                <div class="section-head"><h3>AI 推荐表达</h3><span class="count">3 个</span></div>
+                <div class="expr-card card"><div class="expr-top"><strong>crazy thunderstorm</strong><span class="tag ai">AI 推荐</span><button class="star">☆</button></div><p>猛烈的雷阵雨</p><p>There was a crazy thunderstorm tonight.</p></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="study" class="page">
+            <div class="scroll">
+              <h1 class="page-title">学习</h1>
+              <p class="subtitle">沉淀表达，按节奏复习</p>
+              <div class="metrics"><div class="metric card"><div class="metric-icon">▤</div><div><strong>32</strong><span>词汇</span></div></div><div class="metric card"><div class="metric-icon">✓</div><div><strong>8</strong><span>待复习</span></div></div></div>
+              <div class="segmented study-switch"><button class="active" onclick="switchStudy('vocab')">词汇本</button><button onclick="switchStudy('review')">复习</button></div>
+              <div id="vocabPanel">
+                <div class="expr-card card"><div class="expr-top"><strong>drained</strong><button class="star">★</button></div><p>v. 使精力耗尽；使疲惫</p><p>By the time I got off work, I felt completely drained.</p></div>
+                <div class="expr-card card"><div class="expr-top"><strong>productive</strong><button class="star">★</button></div><p>adj. 高效的；有成果的</p><p>Today was busy but productive.</p></div>
+              </div>
+              <div id="reviewPanel" style="display:none">
+                <div class="review-card card"><p class="subtitle">2 / 8</p><div class="review-word">drained</div><p class="subtitle">点击显示答案，按掌握程度复习</p><button class="primary">显示答案</button></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="mine" class="page">
+            <div class="scroll">
+              <h1 class="page-title">我的</h1>
+              <p class="subtitle">学习统计和设置</p>
+              <div class="profile card"><div class="avatar">E</div><h3 style="margin:0 0 4px">英语学习者</h3><p class="subtitle">Level 12 · 1250 / 2000</p></div>
+              <div class="section card" style="padding:16px"><div class="section-head"><h3>学习统计</h3></div><p class="subtitle">连续记录 7 天</p><p class="subtitle">已收藏表达 32 个</p><p class="subtitle">本周复习 24 次</p></div>
+              <div class="section card" style="padding:16px"><div class="section-head"><h3>设置</h3></div><p class="subtitle">发音设置 ›</p><p class="subtitle">提醒设置 ›</p><p class="subtitle">会员中心 ›</p></div>
+            </div>
+          </section>
+
+          <nav class="tabbar">
+            <button class="tab active" data-tab="record" onclick="goTab('record')"><span class="ico">⌕</span><span>记录</span></button>
+            <button class="tab" data-tab="journal" onclick="goTab('journal')"><span class="ico">▰</span><span>日记</span></button>
+            <button class="tab" data-tab="study" onclick="goTab('study')"><span class="ico">◉</span><span>学习</span></button>
+            <button class="tab" data-tab="mine" onclick="goTab('mine')"><span class="ico">●</span><span>我的</span></button>
+          </nav>
+
+          <div id="sheetBackdrop" class="sheet-backdrop" onclick="closeLookup()"></div>
+          <aside id="lookupSheet" class="lookup-sheet">
+            <div class="grabber"></div>
+            <div class="lookup-head"><h3 id="lookupWord">drained</h3><button class="speaker">◉</button></div>
+            <div id="lookupPhonetic" class="phonetic">/dreɪnd/</div>
+            <div class="lookup-block"><h4>释义</h4><p id="lookupMeaning">v. 使精力耗尽；使疲惫</p></div>
+            <div class="lookup-block"><h4>英文解释</h4><p id="lookupDef">to make someone feel very tired and without energy</p></div>
+            <button id="lookupSave" class="primary" onclick="markSaved()">加入学习中心</button>
+          </aside>
+        </div>
+        <div class="home-indicator"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const pages = [...document.querySelectorAll('.page')];
+    const tabs = [...document.querySelectorAll('.tab')];
+    const sheet = document.getElementById('lookupSheet');
+    const backdrop = document.getElementById('sheetBackdrop');
+
+    function showPage(id) {
+      pages.forEach(p => p.classList.toggle('active', p.id === id));
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+    }
+
+    function goTab(id) { showPage(id); }
+    function showScript() { showPage('script'); tabs.forEach(t => t.classList.remove('active')); tabs.find(t => t.dataset.tab === 'record').classList.add('active'); }
+    function showDetail() { showPage('detail'); tabs.forEach(t => t.classList.remove('active')); tabs.find(t => t.dataset.tab === 'journal').classList.add('active'); }
+    function saveJournal() { showPage('journal'); tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === 'journal')); }
+
+    function openLookup(word, source) {
+      const data = {
+        drained: ['/dreɪnd/', 'v. 使精力耗尽；使疲惫', 'to make someone feel very tired and without energy', '已加入学习中心'],
+        friend: ['/frend/', 'n. 朋友；友人', 'a person you know well and like', '加入学习中心'],
+        'crazy thunderstorm': ['', '猛烈的雷阵雨；很夸张的暴风雨', 'a very strong thunderstorm with heavy rain, wind, or hail', '加入学习中心'],
+        'back to back': ['', '连续不断地；一个接一个地', 'happening one after another without a break', '加入学习中心']
+      }[word] || ['', '正在用 AI 解释这个表达...', '本地词典暂未收录，AI 会返回简洁释义和例句。', '加入学习中心'];
+      document.getElementById('lookupWord').textContent = word;
+      document.getElementById('lookupPhonetic').textContent = data[0];
+      document.getElementById('lookupMeaning').textContent = data[1];
+      document.getElementById('lookupDef').textContent = data[2];
+      document.getElementById('lookupSave').textContent = data[3];
+      sheet.classList.add('show');
+      backdrop.classList.add('show');
+    }
+
+    function closeLookup() {
+      sheet.classList.remove('show');
+      backdrop.classList.remove('show');
+    }
+
+    function markSaved() {
+      document.getElementById('lookupSave').textContent = '已加入学习中心';
+    }
+
+    function switchStudy(panel) {
+      document.getElementById('vocabPanel').style.display = panel === 'vocab' ? 'block' : 'none';
+      document.getElementById('reviewPanel').style.display = panel === 'review' ? 'block' : 'none';
+      [...document.querySelectorAll('.study-switch button')].forEach((btn, i) => btn.classList.toggle('active', (panel === 'vocab' && i === 0) || (panel === 'review' && i === 1)));
+    }
+  </script>
+</body>
+</html>
